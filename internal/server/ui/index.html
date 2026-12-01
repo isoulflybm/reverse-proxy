@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverse Tunnel</title>
+<style>
+  :root { color-scheme: dark; --bg:#14171c; --card:#1d2229; --line:#313945; --text:#e6e9ee; --muted:#99a3b0; --accent:#5aa9ff; --danger:#ff6b6b; --ok:#4fd18b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:32px 20px; }
+  h1 { font-size:22px; margin:0 0 24px; }
+  h2 { font-size:17px; margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:22px; margin-bottom:20px; }
+  .hidden { display:none !important; }
+  label { display:block; margin:12px 0 4px; color:var(--muted); font-size:13px; }
+  input { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:6px; background:#11151a; color:var(--text); font:inherit; }
+  input:focus { outline:none; border-color:var(--accent); }
+  button { padding:8px 14px; border:1px solid var(--line); border-radius:6px; background:#262d36; color:var(--text); cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#07121f; font-weight:600; }
+  button.danger { color:var(--danger); }
+  .row { display:flex; gap:10px; align-items:end; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:180px; }
+  .actions { display:flex; gap:6px; }
+  .row-actions { display:flex; flex-direction:column; gap:4px; width:88px; }
+  .row-actions button { padding:3px 6px; font-size:11px; line-height:1.3; width:100%; }
+  button.reveal { padding:2px 6px; font-size:11px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  select { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:6px; background:#11151a; color:var(--text); font:inherit; }
+  select:focus { outline:none; border-color:var(--accent); }
+  th { color:var(--muted); font-weight:500; font-size:13px; }
+  code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; background:#11151a; padding:2px 5px; border-radius:4px; }
+  .muted { color:var(--muted); }
+  .status { font-size:12px; }
+  .status.on { color:var(--ok); }
+  .status.off { color:var(--muted); }
+  .error { color:var(--danger); margin-top:10px; min-height:20px; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  a { color:var(--accent); }
+  details.card { padding:0; }
+  details.card summary { padding:14px 22px; cursor:pointer; font-weight:600; }
+  details.card .body { padding:0 22px 18px; }
+  details.card ol { margin:0; padding-left:20px; }
+  details.card li { margin:7px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Reverse Tunnel</h1>
+
+  <div id="auth" class="card">
+    <h2>Вход / регистрация</h2>
+    <form id="login-form">
+      <label>Email</label><input name="email" type="email" required autocomplete="username">
+      <label>Пароль</label><input name="password" type="password" required autocomplete="current-password">
+      <div class="row" style="margin-top:16px">
+        <div><button class="primary" type="submit">Войти</button></div>
+        <div><button type="button" id="register-btn">Зарегистрироваться</button></div>
+      </div>
+      <div class="error" id="auth-error"></div>
+    </form>
+    <div class="muted">После входа в панели откроется инструкция «Как пользоваться».</div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="card">
+      <div class="head">
+        <div><strong id="email" class="muted"></strong> <span id="updated" class="muted"></span></div>
+        <div class="actions">
+          <a href="/ui/download/client"><button type="button">Скачать клиент (Linux)</button></a>
+          <button type="button" id="logout-btn">Выйти</button>
+        </div>
+      </div>
+    </div>
+
+    <details class="card" id="help">
+      <summary>Как пользоваться</summary>
+      <div class="body">
+        <ol>
+          <li>Зарегистрируйтесь или войдите по email и паролю — форма выше.</li>
+          <li>Создайте запись: укажите название, режим и локальный адрес вашего приложения (например, <code>http://127.0.0.1:8000</code>).</li>
+          <li>Если приложение использует WebSocket, включите галочку «Используются WebSocket» — туннель сможет проксировать WS-соединения посетителей.</li>
+          <li>Скачайте клиент кнопкой «Скачать клиент (Linux)» и запустите у себя:
+            <br><code>./reverse-client-linux-amd64 -token &lt;ключ из таблицы&gt; -local http://127.0.0.1:8000</code>
+            <br>Адрес сервера уже вшит в клиент, флаг <code>-server</code> указывать не нужно.</li>
+          <li>Откройте публичный адрес из таблицы. В режиме «путь» это <code>https://hosto.sytes.net/t/&lt;ключ&gt;/</code>, в режиме «порт» — <code>http://107.174.204.213:&lt;порт&gt;/</code> (только HTTP).</li>
+          <li>Ключ в таблице скрыт — кнопка «показать» раскрывает его. «Ротировать» создаёт новый ключ и сразу разрывает старое соединение — после этого перезапустите клиент с новым ключом.</li>
+          <li>Таблица обновляется автоматически каждые 5 секунд: статус «подключён» означает, что клиент на связи.</li>
+        </ol>
+      </div>
+    </details>
+
+    <div class="card">
+      <h2 id="form-title">Новый туннель</h2>
+      <form id="tunnel-form">
+        <div class="row">
+          <div><label>Название</label><input name="name" placeholder="Мой сервис" required></div>
+          <div><label>Режим</label><select name="mode"><option value="path">Путь (/t/ключ/)</option><option value="port">Порт (IP:порт)</option></select></div>
+          <div><label>Порт (для режима «порт»)</label><input name="port" type="number" min="20000" max="20100" placeholder="20000"></div>
+          <div><label><input type="checkbox" name="websocket" style="width:auto;margin-right:6px">Используются WebSocket</label></div>
+          <div><label>Локальный адрес (подсказка для клиента)</label><input name="local_addr" placeholder="http://127.0.0.1:3000"></div>
+          <div><button class="primary" type="submit">Сохранить</button><button type="button" id="cancel-btn" class="hidden">Отмена</button></div>
+        </div>
+        <div class="error" id="form-error"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Мои туннели</h2>
+      <table>
+        <thead><tr><th>Название</th><th>Режим</th><th>Ключ</th><th>Публичный адрес</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="muted hidden">Туннелей пока нет — создайте первый.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let editingId = null;
+let csrfToken = '';
+let refreshing = false;
+const revealed = new Set();
+
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function api(path, options = {}) {
+  const method = options.method || 'GET';
+  const headers = { 'Content-Type': 'application/json' };
+  if (method !== 'GET' && method !== 'HEAD') headers['X-CSRF-Token'] = csrfToken;
+  if (options.headers) Object.assign(headers, options.headers);
+  const res = await fetch('/api' + path, Object.assign({}, options, {
+    credentials: 'same-origin',
+    headers
+  }));
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    const err = new Error(data.error || ('HTTP ' + res.status));
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function render(tunnels) {
+  const body = $('#rows');
+  body.innerHTML = '';
+  $('#empty').classList.toggle('hidden', tunnels.length > 0);
+  for (const t of tunnels) {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td>' + esc(t.name) + '</td>' +
+      '<td>' + (t.mode === 'port' ? 'порт ' + esc(t.port) : 'путь') + (t.websocket ? ' · WS' : '') + '</td>' +
+      '<td><code class="token" data-token="' + esc(t.token) + '">' + (revealed.has(t.id) ? esc(t.token) : '••••••••••••••••') + '</code> <button type="button" class="reveal">' + (revealed.has(t.id) ? 'скрыть' : 'показать') + '</button></td>' +
+      '<td><a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(t.url) + '</a></td>' +
+      '<td><span class="status ' + (t.active ? 'on' : 'off') + '">' + (t.active ? 'подключён' : (t.last_seen ? 'был ' + esc(t.last_seen) : 'не подключался')) + '</span></td>' +
+      '<td><div class="row-actions"><button type="button" class="rotate">ротировать</button><button type="button" class="edit">изменить</button><button type="button" class="danger delete">удалить</button></div></td>';
+    tr.querySelector('.reveal').onclick = (ev) => {
+      const code = tr.querySelector('.token');
+      if (revealed.has(t.id)) {
+        revealed.delete(t.id);
+        code.textContent = '••••••••••••••••';
+        ev.target.textContent = 'показать';
+      } else {
+        revealed.add(t.id);
+        code.textContent = code.dataset.token;
+        ev.target.textContent = 'скрыть';
+      }
+    };
+    tr.querySelector('.rotate').onclick = async () => {
+      if (!confirm('Сгенерировать новый ключ для ' + t.name + '? Старый ключ перестанет работать.') ) return;
+      try { await api('/tunnels/' + t.id + '/rotate', {method:'POST'}); revealed.delete(t.id); await refresh(); }
+      catch (e) { $('#form-error').textContent = e.message; }
+    };
+    tr.querySelector('.edit').onclick = () => {
+      editingId = t.id;
+      $('#tunnel-form').elements.name.value = t.name;
+      $('#tunnel-form').elements.local_addr.value = t.local_addr;
+      $('#tunnel-form').elements.mode.value = t.mode;
+      $('#tunnel-form').elements.port.value = t.port || '';
+      $('#tunnel-form').elements.websocket.checked = !!t.websocket;
+      $('#form-title').textContent = 'Редактировать туннель';
+      $('#cancel-btn').classList.remove('hidden');
+    };
+    tr.querySelector('.delete').onclick = async () => {
+      if (!confirm('Удалить туннель ' + t.name + '?')) return;
+      try { await api('/tunnels/' + t.id, {method:'DELETE'}); revealed.delete(t.id); await refresh(); }
+      catch (e) { $('#form-error').textContent = e.message; }
+    };
+    body.appendChild(tr);
+  }
+}
+
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    if (!csrfToken) {
+      const csrf = await api('/csrf');
+      csrfToken = csrf.csrf_token;
+    }
+    const me = await api('/me');
+    $('#email').textContent = me.email;
+    $('#auth').classList.add('hidden');
+    $('#app').classList.remove('hidden');
+    const data = await api('/tunnels');
+    render(data.tunnels);
+    $('#updated').textContent = 'обновлено ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    if (e.status === 401) {
+      $('#app').classList.add('hidden');
+      $('#auth').classList.remove('hidden');
+      $('#updated').textContent = '';
+    } else {
+      // Временная ошибка сети — панель остаётся видимой.
+      $('#updated').textContent = 'ошибка обновления';
+    }
+  } finally {
+    refreshing = false;
+  }
+}
+
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#auth-error').textContent = '';
+  const body = JSON.stringify({
+    email: e.target.elements.email.value,
+    password: e.target.elements.password.value
+  });
+  try { await api('/login', {method:'POST', body}); e.target.reset(); await refresh(); }
+  catch (err) { $('#auth-error').textContent = err.message; }
+});
+
+$('#register-btn').onclick = async () => {
+  $('#auth-error').textContent = '';
+  const form = $('#login-form');
+  const body = JSON.stringify({email: form.elements.email.value, password: form.elements.password.value});
+  try {
+    await api('/register', {method:'POST', body});
+    await api('/login', {method:'POST', body});
+    form.reset();
+    await refresh();
+  } catch (err) { $('#auth-error').textContent = err.message; }
+};
+
+$('#logout-btn').onclick = async () => {
+  await api('/logout', {method:'POST'});
+  editingId = null;
+  await refresh();
+};
+
+$('#tunnel-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#form-error').textContent = '';
+  const mode = e.target.elements.mode.value;
+  const body = JSON.stringify({
+    name: e.target.elements.name.value,
+    local_addr: e.target.elements.local_addr.value,
+    mode: mode,
+    port: mode === 'port' ? Number(e.target.elements.port.value) : null,
+    websocket: e.target.elements.websocket.checked
+  });
+  try {
+    if (editingId) await api('/tunnels/' + editingId, {method:'PUT', body});
+    else await api('/tunnels', {method:'POST', body});
+    e.target.reset();
+    editingId = null;
+    $('#form-title').textContent = 'Новый туннель';
+    $('#cancel-btn').classList.add('hidden');
+    await refresh();
+  } catch (err) { $('#form-error').textContent = err.message; }
+});
+
+$('#cancel-btn').onclick = () => {
+  editingId = null;
+  $('#tunnel-form').reset();
+  $('#form-title').textContent = 'Новый туннель';
+  $('#cancel-btn').classList.add('hidden');
+};
+
+refresh();
+setInterval(refresh, 5000); // автообновление таблицы без перезагрузки страницы
+</script>
+</body>
+</html>

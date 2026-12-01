@@ -1,0 +1,91 @@
+Обратный прокси http/https с WebRTC / Websocket
+
+Необходимо создать похожую на NGrok услугу на базе WebRTC (или Websocket, что будет удобнее, для пробивания NAT) и Nginx для проброса http / https трафика через "белый" IP на машину за NAT.
+
+Спецификация:
+
+С одной стороны человек подключается через приложение к серверу, с другой стороны его веб-приложение (http/https сервер) будет "виден" через доступный из интернета сервер.
+
+Управление:
+
+После регистрации / авторизации пользователь попадает в панель управления.
+
+В панели управления отображаются текущие прокси клиента - IP:порт или DNS-имя (в зависимости от выбранного режима трансляции - на DNS/IP:порт), ключ доступа (изначально крыт, можно кликнув мышкой, открыть).
+В панели управления клиент может создать / отредактировать запись, привязанную к определённому имени DNS (если он хочет прокси по имени), либо порту (тогда он может указать IP сервера и порт для направления http/https трафика).
+При создании / редактировании записи человек получает ключ для подключения на стороне своей машины через клиентское приложение, которое он может скачать.
+Для полноценного функционирования необходимо разработать клиентское приложение. На данном этапе - можно под Linux. В клиенте человек встраивает IP (и порт, если надо) сервера
+
+Разработка:
+
+Для разработки сервера и клиента можно выбрать Go (в том числе фреймворки - Gin / Echo / Chi). Но готов обсуждать решение.
+
+Параметры сервера:
+
+root@racknerd-9acb004:/home/reverse# lscpu
+Architecture:                x86_64
+  CPU op-mode(s):            32-bit, 64-bit
+  Address sizes:             46 bits physical, 48 bits virtual
+  Byte Order:                Little Endian
+CPU(s):                      1
+  On-line CPU(s) list:       0
+Vendor ID:                   GenuineIntel
+  BIOS Vendor ID:            Red Hat
+  Model name:                Intel(R) Xeon(R) CPU E5-2690 v4 @ 2.60GHz
+    BIOS Model name:         RHEL 7.6.0 PC (i440FX + PIIX, 1996)  CPU @ 2.0GHz
+    BIOS CPU family:         1
+    CPU family:              6
+    Model:                   79
+    Thread(s) per core:      1
+    Core(s) per socket:      1
+    Socket(s):               1
+    Stepping:                1
+    BogoMIPS:                5199.99
+    Flags:                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss syscall nx pdpe1gb rdtscp lm
+                              constant_tsc arch_perfmon rep_good nopl xtopology cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2ap
+                             ic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault pti ssbd ibrs ibpb 
+                             stibp fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm rdseed adx smap xsaveopt arat umip md_clear flush_l1d arch_cap
+                             abilities
+Virtualization features:     
+  Hypervisor vendor:         KVM
+  Virtualization type:       full
+Caches (sum of all):         
+  L1d:                       32 KiB (1 instance)
+  L1i:                       32 KiB (1 instance)
+  L2:                        4 MiB (1 instance)
+  L3:                        16 MiB (1 instance)
+NUMA:                        
+  NUMA node(s):              1
+  NUMA node0 CPU(s):         0
+Vulnerabilities:             
+  Gather data sampling:      Not affected
+  Indirect target selection: Mitigation; Aligned branch/return thunks
+  Itlb multihit:             Not affected
+  L1tf:                      Mitigation; PTE Inversion
+  Mds:                       Mitigation; Clear CPU buffers; SMT Host state unknown
+  Meltdown:                  Mitigation; PTI
+  Mmio stale data:           Mitigation; Clear CPU buffers; SMT Host state unknown
+  Reg file data sampling:    Not affected
+  Retbleed:                  Not affected
+  Spec rstack overflow:      Not affected
+  Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+  Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+  Spectre v2:                Mitigation; Retpolines; IBPB conditional; IBRS_FW; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Retpoline
+  Srbds:                     Not affected
+  Tsa:                       Not affected
+  Tsx async abort:           Mitigation; Clear CPU buffers; SMT Host state unknown
+  Vmscape:                   Not affected
+root@racknerd-9acb004:/home/reverse# free -m
+               total        used        free      shared  buff/cache   available
+Mem:             458         270          95           1         114         188
+Swap:           2559         784        1775
+root@racknerd-9acb004:/home/reverse# df -h
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs            46M  980K   45M   3% /run
+/dev/vda2        29G   21G  7.0G  75% /
+tmpfs           230M     0  230M   0% /dev/shm
+tmpfs           5.0M     0  5.0M   0% /run/lock
+tmpfs            46M   12K   46M   1% /run/user/0
+
+Папку я подготовил - она уже расположена на нашем целевом сервере в /home/reverse.
+
+Готов к уточняющим вопросам / предложениям.
